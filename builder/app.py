@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox
 import dictionary_builder as pack
 import import_review as review
 
-VERSION = '2.0.0'
+VERSION = '2.1.0'
 
 def atomic_write(path, data):
     path = Path(path)
@@ -154,7 +154,8 @@ class BuilderWindow:
         self.page_status.set(f'Page {self.page + 1} / {pages} — {len(visible):,} matching rows')
         c = model.counts
         self.status.set(f"Total {c['total']:,} | Included {c['included']:,} | Excluded {c['excluded']:,} | Unresolved invalid {c['invalid']:,} | Oversized {c['oversized']:,} | Exact duplicates {len(model.duplicate_indices()):,}")
-        self.save_button.state(['disabled'] if self.busy or c['invalid'] or not c['included'] else ['!disabled'])
+        # (rows still flagged are left out by Save itself: resolve_for_save)
+        self.save_button.state(['disabled'] if self.busy or c['included'] <= len(model.unresolved_indices()) else ['!disabled'])
 
     def filter_changed(self, event=None):
         self.page = 0; self.refresh()
@@ -298,10 +299,25 @@ class BuilderWindow:
         name = '-'.join(labels) if all(labels) else self.fields['name'].get() or 'Dictionary'
         return ''.join(c for c in name if c not in '<>:"/\\|?*' and ord(c) >= 32).strip(' .') + '.dict'
 
+    REASONS = (('missing fields', 'with a missing field'), ('invalid controls', 'with control characters'),
+               ('oversized', 'too long (over 191 bytes)'), ('duplicate', 'exact duplicates'))
+
+    def resolve_for_save(self):
+        """Leaves out the rows that cannot be saved (flagged ones) and the
+        later copies of exact duplicates, so Save works without clicking the
+        Remove buttons first. One step: Undo brings them back. Returns a
+        sentence saying what was left out ('' when nothing)."""
+        if not self.review or not self.review.unresolved_indices(): return ''
+        reasons = self.review.resolve()
+        self.refresh()
+        parts = [f'{reasons[k]:,} {text}' for k, text in self.REASONS if reasons.get(k)]
+        return 'Left out automatically: ' + ', '.join(parts) + '. Undo brings them back.'
+
     def save_dictionary(self):
         if self.busy: return
         output = filedialog.asksaveasfilename(parent=self.root, title='Save standalone dictionary', defaultextension='.dict', initialfile=self.suggested_filename(), filetypes=[('gbavocab dictionary', '*.dict')])
         if not output: return
+        resolved = self.resolve_for_save()
         try: spec = self.specification(output)
         except (ValueError, OSError) as error:
             messagebox.showerror('Cannot build dictionary', str(error), parent=self.root); return
@@ -309,8 +325,8 @@ class BuilderWindow:
         counts = self.review.counts
         def success(report):
             self.saved_state = snapshot
-            self.status.set(f"Total {counts['total']:,} − excluded {counts['excluded']:,} = verified output {report['entries']:,}; {report['bytes']:,} bytes. {output}")
-            messagebox.showinfo('Dictionary ready', 'Both indexes verified. Copy this .dict to /gbavocab on your SD card. Original input unchanged.', parent=self.root)
+            self.status.set(f"Total {counts['total']:,} − excluded {counts['excluded']:,} = verified output {report['entries']:,}; {report['bytes']:,} bytes. {output}" + (' ' + resolved if resolved else ''))
+            messagebox.showinfo('Dictionary ready', (resolved + '\n\n' if resolved else '') + 'Both indexes verified. Copy this .dict to /gbavocab on your SD card. Original input unchanged.', parent=self.root)
         self.start_job(lambda: build_dictionary(spec, output), success, cancellable=False)
 
 def synthetic_zip(path, count=40009):
@@ -357,7 +373,7 @@ def gui_smoke(window, directory):
     import time
     directory = Path(directory); directory.mkdir(parents=True, exist_ok=True)
     source = directory / 'gui-input.zip'
-    expected = synthetic_zip(source, 210)
+    expected = synthetic_zip(source, 210)[:-1]   # (Save leaves out the exact duplicate at the end itself)
     original = source.read_bytes()
     root = window.root
     def wait_job():
@@ -374,7 +390,7 @@ def gui_smoke(window, directory):
     window.change_page(1); assert window.page == 1
     window.filter.set('Flagged'); window.filter_changed()
     assert len(window.preview.get_children()) == 5
-    assert window.save_button.instate(['disabled'])
+    assert not window.save_button.instate(['disabled'])     # (Save leaves the flagged rows out itself)
     confirmations = []
     old_confirm, old_save, old_info = messagebox.askyesno, filedialog.asksaveasfilename, messagebox.showinfo
     output = directory / 'GUI.dict'
@@ -389,6 +405,8 @@ def gui_smoke(window, directory):
         assert window.review.counts['excluded'] == 4
         assert not window.save_button.instate(['disabled'])
         window.save_dictionary(); wait_job()
+        auto_excluded = window.review.counts['excluded'] - 4   # (the duplicate copy, left out by Save)
+        assert auto_excluded == 1 and 'Left out automatically: 1 exact duplicates' in window.status.get()
     finally:
         messagebox.askyesno, filedialog.asksaveasfilename, messagebox.showinfo = old_confirm, old_save, old_info
     decoded = pack.read_dict(output.read_bytes())
@@ -415,7 +433,7 @@ def gui_smoke(window, directory):
         assert legacy.read_bytes() == legacy_bytes
     window.load_dictionary(output)
     report = dict(window_created=root.winfo_viewable() == 1, created_and_read_dict=True,
-                  zip_import=True, flagged_oversized=before['oversized'], excluded=4,
+                  zip_import=True, flagged_oversized=before['oversized'], excluded=4, auto_excluded=auto_excluded,
                   total=before['total'], entries=len(expected), confirmation_exercised=True,
                   dialogs_automatically_answered=True, both_indexes_verified=True, source_unchanged=True,
                   title=root.title(), packaged=bool(getattr(sys, 'frozen', False)), platform=sys.platform)

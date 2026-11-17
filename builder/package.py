@@ -55,7 +55,7 @@ def main():
     for evidence in (report, smoke):
         assert evidence['zip_import'] and evidence['source_unchanged'] and evidence['both_indexes_verified']
         assert evidence['flagged_oversized'] == evidence['excluded'] == 4
-        assert evidence['total'] - evidence['excluded'] == evidence['entries']
+        assert evidence['total'] - evidence['excluded'] - evidence.get('auto_excluded', 0) == evidence['entries']
     assert smoke['confirmation_exercised']
     assert smoke['accent_indexes_verified'] and smoke['legacy_upgrade_verified'] and smoke['gui_legacy_save_as_verified']
     if mac:

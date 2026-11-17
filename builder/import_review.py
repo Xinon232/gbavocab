@@ -105,6 +105,30 @@ class Review:
     def exclude_duplicates(self):
         return self.exclude(self.duplicate_indices())
 
+    def unresolved_indices(self):
+        """Included rows Save would leave out: every flagged row (missing
+        fields, invalid controls, oversized) and the later copies of exact
+        duplicates (the first copy stays)."""
+        flagged = {i for i, r in enumerate(self.rows)
+                   if i not in self.excluded and any(s != 'duplicate' for s in r.issues)}
+        seen, out = set(), set(flagged)
+        for i, row in enumerate(self.rows):
+            if i in self.excluded or i in flagged: continue
+            if row.pair in seen: out.add(i)
+            seen.add(row.pair)
+        return out
+
+    def resolve(self):
+        """Leaves out every unresolved row in one step (Undo brings them back).
+        Returns the number per reason."""
+        indices = self.unresolved_indices()
+        reasons = {}
+        for i in indices:
+            issues = [s for s in self.rows[i].issues if s != 'duplicate'] or ['duplicate']
+            reasons[issues[0]] = reasons.get(issues[0], 0) + 1
+        self.exclude(indices)
+        return reasons
+
     def undo(self):
         if not self.history: return False
         self.excluded = self.history.pop()
