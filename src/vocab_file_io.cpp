@@ -48,8 +48,8 @@ void vocab_file_io_reset_stats()
     s_io_stats = {};
 }
 
-// Secret Settings, read once from GBAVOCAB.SYS, then kept (vocab_file_init forgets).
-static int8_t s_option_cache[7] = {-1, -1, -1, -1, -1, -1, -1};   // ConfigStore::OPTIONS
+// Settings, read once from GBAVOCAB.SYS, then kept (vocab_file_init forgets).
+static int8_t s_option_cache[8] = {-1, -1, -1, -1, -1, -1, -1, -1};   // ConfigStore::OPTIONS
 
 VocabIoStats vocab_file_io_stats()
 {
@@ -2080,14 +2080,14 @@ const char* vocab_file_loaded_name() { return s_loaded_name; }
 static int config_option(int index)
 {
 #if defined(__DEVKITARM__) || defined(VOCAB_HOST_FATFS)
-    static_assert(ConfigStore::OPTIONS == 7, "one cache entry per option");
+    static_assert(ConfigStore::OPTIONS == 8, "one cache entry per option");
     if (index < 0 || index >= ConfigStore::OPTIONS) return 0;
     if (s_option_cache[index] >= 0) return s_option_cache[index];
     if (!s_sd_ready || !close_candidate_source()) return 0;
     return s_option_cache[index] = int8_t(config_store().option(index));
 #else
     // Host tests without a card: what vocab_file_flashcard_angle_for_tests set.
-    return index >= 0 && index < 7 && s_option_cache[index] >= 0 ? s_option_cache[index] : 0;
+    return index >= 0 && index < 8 && s_option_cache[index] >= 0 ? s_option_cache[index] : 0;
 #endif
 }
 
@@ -2105,8 +2105,6 @@ static bool set_config_option(int index, int value)
 #endif
 }
 
-int vocab_file_letter_box() { return config_option(0); }
-bool vocab_file_set_letter_box(int mode) { return set_config_option(0, mode); }
 bool vocab_file_save_on_menu() { return config_option(1) == 0; }
 bool vocab_file_set_save_on_menu(bool on) { return set_config_option(1, on ? 0 : 1); }
 bool vocab_file_save_after_changes() { return config_option(2) == 0; }
@@ -2116,6 +2114,11 @@ FlashcardAngle vocab_file_flashcard_angle() { return FlashcardAngle(config_optio
 void vocab_file_flashcard_angle_for_tests(FlashcardAngle angle) { s_option_cache[3] = int8_t(angle); }
 #endif
 bool vocab_file_set_flashcard_angle(FlashcardAngle angle) { return set_config_option(3, int(angle)); }
+CardPosition vocab_file_card_position() { return CardPosition(config_option(7)); }
+bool vocab_file_set_card_position(CardPosition p) { return set_config_option(7, int(p)); }
+#if !defined(__DEVKITARM__) && !defined(VOCAB_HOST_FATFS)
+void vocab_file_card_position_for_tests(CardPosition p) { s_option_cache[7] = int8_t(p); }
+#endif
 bool vocab_file_hidden(HiddenElement element) { return config_option(4 + int(element)) == 1; }
 bool vocab_file_set_hidden(HiddenElement element, bool hidden) { return set_config_option(4 + int(element), hidden ? 1 : 0); }
 #if !defined(__DEVKITARM__) && !defined(VOCAB_HOST_FATFS)

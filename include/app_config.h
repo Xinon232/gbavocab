@@ -12,12 +12,13 @@
 //
 // Slot layout (little endian):
 //   0  "GBVCFG01"   8  u32 generation   12 u32 record count   16 u32 use clock
-//   20 letter box (0 Off, 1 On, 2 only L + Up/Down; V4.4 Secret Settings)
-//   21 save list on menu (0 On, 1 Off; V4.4 Secret Settings)
-//   22 save after entry changes (0 On, 1 Off; V4.4 Secret Settings)
+//   20 unused (letter box until 11.0; ignored since 11.1)
+//   21 save list on menu (0 On, 1 Off; Settings > Save settings)
+//   22 save after entry changes (0 On, 1 Off; Settings > Save settings)
 //   23 flashcard angle (0 Normal, 1 90° right, 2 90° left, 3 upside down)
 //   24 hide mode, 25 hide total word count, 26 hide box indicator
 //      (0 shown, 1 hidden; Settings > Hide elements, older files hold 0)
+//   27 card position (0 below, 1 between, 2 above the indicators; 11.1)
 //   32 last opened list name (64 bytes, NUL padded)
 //   96 records, 160 bytes each:
 //      0 list name[64]  64 front[12]  76 back[12]  88 dictionary[64]
@@ -45,16 +46,15 @@ public:
     bool save_list(const char* list, const app_config::ListRecord& record);
     bool last_list(char out[64]);
     bool set_last_list(const char* list);
-    // Secret Settings, one byte each from header offset 20; 0 is the default.
-    // 0 letter box (0 Off, 1 On, 2 only L + Up/Down), 1 save on menu (0 On,
+    // Settings, one byte each from header offset 20; 0 is the default.
+    // 0 unused (was the letter box), 1 save on menu (0 On,
     // 1 Off), 2 save after entry changes (0 On, 1 Off), 3 flashcard angle
     // (FlashcardAngle: 0 Normal .. 3 upside down), 4 hide mode, 5 hide
-    // total word count, 6 hide box indicator (0 shown, 1 hidden).
-    static constexpr int OPTIONS = 7;
+    // total word count, 6 hide box indicator (0 shown, 1 hidden), 7 card
+    // position (CardPosition: 0 below .. 2 above the indicators).
+    static constexpr int OPTIONS = 8;
     int option(int index);
     bool set_option(int index, int value);
-    int letter_box() { return option(0); }
-    bool set_letter_box(int mode) { return set_option(0, mode); }
     const char* error() const { return error_; }
     // Directory holding the two slots (created on first save).
     static const char* directory();

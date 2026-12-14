@@ -22,12 +22,6 @@ unsigned ui_text_fit(const char* s, unsigned width) { return font_width_cap(s, w
 #endif
 
 namespace {
-LetterBox letter_box_mode = LetterBox::off;
-}
-void entries_set_letter_box(LetterBox mode) { letter_box_mode = mode; }
-LetterBox entries_letter_box() { return letter_box_mode; }
-
-namespace {
 uint16_t list_keys() {
     const bool held[] = {bn::keypad::up_held(), bn::keypad::down_held(), bn::keypad::left_held(), bn::keypad::right_held(),
         bn::keypad::a_held(), bn::keypad::b_held(), bn::keypad::l_held(), bn::keypad::r_held(),
@@ -38,8 +32,7 @@ uint16_t list_keys() {
 }
 
 constexpr int TEXT_X = 6, TEXT_RIGHT = 234;
-constexpr int BOX_X = 99, BOX_Y = 55, BOX_W = 42, BOX_H = 41;
-constexpr unsigned BOX_LINGER = 36, BOX_HOLD = 90, MARQUEE_WAIT = 60;
+constexpr unsigned MARQUEE_WAIT = 60;
 
 // gbamp3 marquee: wait, scroll one pixel every second frame to the end, hold, restart.
 struct Marquee {
@@ -94,17 +87,6 @@ void draw_divider(Canvas& c, int y, const char* label) {
     if (x - 6 > TEXT_X) c.fill(TEXT_X, mid, x - 6 - TEXT_X, 1, ui_colors::GREY);
     if (x + int(w) + 6 < TEXT_RIGHT) c.fill(x + int(w) + 6, mid, TEXT_RIGHT - x - int(w) - 6, 1, ui_colors::GREY);
     c.body_from(x, y + 1, label, 0, 240 - x, ui_colors::GREY);
-}
-
-void draw_letter_box(Canvas& c, const char* label) {
-    c.fill(BOX_X + 2, BOX_Y, BOX_W - 4, 1, ui_colors::BOX);
-    c.fill(BOX_X + 1, BOX_Y + 1, BOX_W - 2, 1, ui_colors::BOX);
-    c.fill(BOX_X, BOX_Y + 2, BOX_W, BOX_H - 4, ui_colors::BOX);
-    c.fill(BOX_X + 1, BOX_Y + BOX_H - 2, BOX_W - 2, 1, ui_colors::BOX);
-    c.fill(BOX_X + 2, BOX_Y + BOX_H - 1, BOX_W - 4, 1, ui_colors::BOX);
-    unsigned w = ui_text_width(label);
-    if (w > BOX_W / 2) w = BOX_W / 2;
-    c.glyph2x(BOX_X + (BOX_W - 2 * int(w)) / 2, BOX_Y + (BOX_H - 32) / 2, label, ui_colors::WHITE);
 }
 
 // First row in [lo, hi) whose letter group is > key (after) or >= key.
@@ -173,19 +155,7 @@ EntriesResult run_entries(Canvas& c, const char* title, EntriesSource& source, N
     input.reset(list_keys());
     Marquee marquee;
     uint32_t cached_top = ~0u, last_sel = ~0u, last_top = ~0u;
-    unsigned box_frames = 0, hold = 0;
-    bool box_on = false, box_l = false, redraw = true;
-    char box_label[8] = {};
-    auto show_box = [&](unsigned frames) {
-        uint32_t k = 0;
-        if (letter_box_mode == LetterBox::off) return;
-        char l[8];
-        if (!source.alphabetical() || nav.empty() || !source.letter(nav.sel(), k, l) || !l[0]) return;
-        std::memcpy(box_label, l, sizeof l);
-        box_on = true;
-        box_frames = frames;
-        redraw = true;
-    };
+    bool redraw = true;
     const bool sleeps = options && options->sleep;
     bool waking = false;
     unsigned quiet = 0;
@@ -226,31 +196,15 @@ EntriesResult run_entries(Canvas& c, const char* title, EntriesSource& source, N
                     for (unsigned n = 0; n < s.letters[j]; ++n) {
                         bool fresh = !n && (s.pressed & (j ? entries::DOWN : entries::UP));
                         if (!letter_step(source, nav, j ? 1 : -1, fresh)) break;
-                        show_box(0);
-                        box_l = true;
                     }
         } else {
-            if (box_l) { box_l = false; box_on = false; redraw = true; }   // L released: the box goes
-            bool moved = false, wrapped = false;
             for (int j = 0; j < 2; ++j)
                 for (unsigned n = 0; n < s.rows[j]; ++n) {
                     bool fresh = !n && (s.pressed & (j ? entries::DOWN : entries::UP));
-                    uint32_t before = nav.sel();
-                    if (nav.step(j ? 1 : -1, fresh)) {
-                        moved = true;
-                        if (fresh && (j ? nav.sel() < before : nav.sel() > before)) wrapped = true;
-                    }
+                    nav.step(j ? 1 : -1, fresh);
                 }
-            bool paged = false;
             for (int j = 0; j < 2; ++j)
-                for (unsigned n = 0; n < s.pages[j]; ++n) if (nav.page(j ? 1 : -1)) paged = true;
-            // The letter box shows while the list moves fast (gbamp3 v1.6).
-            hold = (s.held & (entries::UP | entries::DOWN)) ? hold + 1 : 0;
-            bool held_long = hold >= BOX_HOLD;
-            // Only L + Up/Down: fast moves, pages and wraps show no box.
-            if ((wrapped || paged || (held_long && moved)) && letter_box_mode == LetterBox::on) show_box(BOX_LINGER);
-            else if (moved && box_on && !box_frames) { box_on = false; redraw = true; }
-            else if (box_on && box_frames && !--box_frames) { box_on = false; redraw = true; }
+                for (unsigned n = 0; n < s.pages[j]; ++n) nav.page(j ? 1 : -1);
         }
         if (nav.sel() != last_sel || nav.top() != last_top) {
             last_sel = nav.sel();
@@ -269,7 +223,7 @@ EntriesResult run_entries(Canvas& c, const char* title, EntriesSource& source, N
             cached_top = nav.top();
             redraw = true;
         }
-        if (!nav.empty() && !box_on) {
+        if (!nav.empty()) {
             const char* t = cache + (nav.sel() - nav.top()) * 192;
             const int right = source.icon(nav.sel()) ? 222 : TEXT_RIGHT;
             if (marquee.step(ui_text_width(t), unsigned(right - TEXT_X))) redraw = true;
@@ -289,7 +243,6 @@ EntriesResult run_entries(Canvas& c, const char* title, EntriesSource& source, N
             if (source.underline(i)) c.fill(0, y + ROW_H - 1, 240, 1, ui_colors::GREY);
         }
         if (footer) c.body_from(TEXT_X, ROW_Y + ROWS * ROW_H - ROW_H + 1, footer, 0, TEXT_RIGHT - TEXT_X, ui_colors::GREY);
-        if (box_on) draw_letter_box(c, box_label);
         c.flip();
     }
 }

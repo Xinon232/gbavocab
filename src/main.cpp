@@ -184,7 +184,6 @@ int main()
     bn::core::update();
 
     vocab_file_init();
-    entries_set_letter_box(LetterBox(vocab_file_letter_box()));   // Secret Settings
 
     Renderer renderer;
     State state;
@@ -201,7 +200,7 @@ int main()
             in.start_pressed = false;
             in.select_pressed = false;
             if (action == EntryShortcuts::Action::menu) {
-                // Secret Settings > Save list on menu (default On): the open list
+                // Settings > Save settings > Save list on menu (default On): the open list
                 // is saved first (the menu reuses the save's memory, so this
                 // save cannot run behind it). A failure still opens the menu;
                 // switching lists then asks Save / Discard / Cancel as before.

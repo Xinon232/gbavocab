@@ -199,6 +199,33 @@ void layout_card(const char* a, const char* b, Measure measure, CardLayout& resu
     }
 }
 
+// 11.2: whether a card fits a frame at full size, without laying it out at
+// every size: its rows (with words) must fit the frame's height and their
+// 32 px sprites its tiles. Cards of one row a side always fit.
+template<class Measure>
+bool fits_full_size(const char* a, const char* b, Measure measure, const CardFrame& frame)
+{
+    const char* text[2] = {a, b};
+    int rows = 0, sprites = 0;
+    bool one_row = true;
+    for (int side = 0; side < 2; ++side) {
+        TextLayout l = layout_text(text[side], frame.width, [&](const char* s) { return measure(side, s); }, true);
+        if (!l.valid) return false;
+        rows += l.count;
+        one_row = one_row && l.count <= 1;
+        for (int row = 0; row < l.count; ++row) {
+            char line[VOCAB_LINE_MAX];
+            int n = l.end[row] - l.start[row];
+            std::memcpy(line, text[side] + l.start[row], n);
+            line[n] = 0;
+            sprites += (measure(side, line) + 31) / 32;
+        }
+    }
+    if (one_row) return true;
+    if (frame.first_y - 8 + rows * 16 + 4 > frame.bottom) return false;
+    return sprites <= 96 && sprites * 8 <= frame.tiles;
+}
+
 inline int card_side_y(const CardLayout& layout, int side, int prompt_side)
 {
     if (layout.normal_positions) {

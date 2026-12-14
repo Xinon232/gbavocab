@@ -63,6 +63,58 @@ constexpr LearningFrame UPRIGHT_FRAME{Y_MODE, Y_HEADER, Y_FOOTER, SAVE_X, SAVE_Y
 constexpr LearningFrame SIDEWAYS_FRAME{-96, -78, 104, 76, -112, 60, 64,
                                        {-64, -32, 0, 32, 64}, SIDEWAYS_CARD};
 
+// Settings > Card position (11.1): the card moves up past the Box indicator
+// (Between) or past both indicators (Above); the indicators take its old
+// place, the boxes stay at the bottom. Above, the card keeps its size: it
+// moves up by both indicator rows (upright 20 px apart, sideways 18), which
+// keeps 2 px between it and the next part, as below the indicators.
+constexpr CardFrame card_moved(const CardFrame& c, int dy)
+{
+    return CardFrame{c.width, c.first_y + dy, c.answer_y + dy, c.bottom + dy, c.sideways, c.tiles};
+}
+// Between: the card starts 20 px under the mode line (moved up by a whole
+// indicator row it sat only 4 px under it, too close); a long card may then
+// use 14 px less height, down to 2 px above the Box indicator.
+constexpr CardFrame UPRIGHT_BETWEEN_CARD{UPRIGHT_CARD.width, -28, 4, 32, false, UPRIGHT_CARD.tiles};
+constexpr CardFrame UPRIGHT_ABOVE_CARD = card_moved(UPRIGHT_CARD, -44);
+constexpr CardFrame SIDEWAYS_BETWEEN_CARD{SIDEWAYS_CARD.width, -60, -28, 74, true, SIDEWAYS_CARD.tiles};
+constexpr CardFrame SIDEWAYS_ABOVE_CARD = card_moved(SIDEWAYS_CARD, -36);
+// Between: Mode stays on top, the Box indicator goes under the card.
+constexpr LearningFrame UPRIGHT_BETWEEN{Y_MODE, 42, Y_FOOTER, SAVE_X, SAVE_Y, 44, 96,
+                                        {-96, -48, 0, 48, 96}, UPRIGHT_BETWEEN_CARD};
+constexpr LearningFrame SIDEWAYS_BETWEEN{-96, 84, 104, 76, -112, 60, 64,
+                                         {-64, -32, 0, 32, 64}, SIDEWAYS_BETWEEN_CARD};
+// Above: both indicators under the card. Upright the save mark moves to the
+// Mode row (right end), where it clears the centred mode text; sideways it
+// stays in the free strip above the card.
+constexpr LearningFrame UPRIGHT_ABOVE{22, 42, Y_FOOTER, SAVE_X, 22, 44, 96,
+                                      {-96, -48, 0, 48, 96}, UPRIGHT_ABOVE_CARD};
+constexpr LearningFrame SIDEWAYS_ABOVE{66, 84, 104, 76, -112, 60, 64,
+                                       {-64, -32, 0, 32, 64}, SIDEWAYS_ABOVE_CARD};
+
+// 11.2: a card too big for its place at full size first takes the place of
+// the two indicators (Mode and Box N/5), then also that of the boxes, for
+// this card only; only when it still does not fit is it drawn smaller.
+// The same rooms for every Card position: with the indicators gone the card
+// runs from the screen's top to the boxes (or to the bottom).
+// Without the indicators' sprites a card may use more tiles (host renderer
+// test: deferred VRAM peak).
+constexpr CardFrame UPRIGHT_ROOM[2] = {{224, -62, -30, 54, false, 256}, {224, -62, -30, 78, false, 288}};
+constexpr CardFrame SIDEWAYS_ROOM[2] = {{144, -100, -68, 92, true, 320}, {144, -100, -68, 116, true, 352}};
+constexpr uint8_t AUTO_HIDE[2] = {uint8_t((1u << int(HiddenElement::mode)) | (1u << int(HiddenElement::word_count))),
+                                  uint8_t((1u << int(HiddenElement::mode)) | (1u << int(HiddenElement::word_count)) |
+                                          (1u << int(HiddenElement::boxes)))};
+
+const LearningFrame& learning_frame(FlashcardAngle angle, CardPosition position)
+{
+    const bool turned = sideways(angle);
+    switch (position) {
+    case CardPosition::between: return turned ? SIDEWAYS_BETWEEN : UPRIGHT_BETWEEN;
+    case CardPosition::above: return turned ? SIDEWAYS_ABOVE : UPRIGHT_ABOVE;
+    default: return turned ? SIDEWAYS_FRAME : UPRIGHT_FRAME;
+    }
+}
+
 
 constexpr int FLASH_FRAMES = 60;  // at least one second at 60fps
 constexpr int NOTICE_FRAMES = 180; // three seconds at the nominal 60Hz update
@@ -340,8 +392,10 @@ void Renderer::update(const VocabFile& vf, int current_line_idx, int current_fie
     notice = nullptr; // browser-operation notices end on returning to training
     // Settings > Flashcard angle changed (in the main menu): lay out again.
     const FlashcardAngle now = vocab_file_flashcard_angle();
-    if (now != angle) {
+    const CardPosition now_position = vocab_file_card_position();
+    if (now != angle || now_position != position) {
         angle = now;
+        position = now_position;
         body_layout.valid = false;
         last_line_idx = -2;
     }
@@ -525,17 +579,48 @@ void Renderer::render_full(const VocabFile& vf, int current_line_idx, int curren
     text_sprites.clear();
     answer_begin = answer_end = 0;
     rendered_rejected_rows = vf.rejected_rows;
-    const LearningFrame& frame = sideways(angle) ? SIDEWAYS_FRAME : UPRIGHT_FRAME;
+    const LearningFrame& frame = learning_frame(angle, position);
     rendered_line_count = vf.line_count;
+
+    // Lay the card out first: a long card may hide the indicators (11.2).
+    bool changed = !same_text(current.a, body_text[0]) || !same_text(current.b, body_text[1]);
+    if (changed) {
+        std::memcpy(body_text[0], current.a, std::strlen(current.a) + 1);
+        std::memcpy(body_text[1], current.b, std::strlen(current.b) + 1);
+        body_layout.valid = false;
+    }
+    if (!field_is_empty && (!body_layout.valid || changed)) {
+        FlashcardFont* fonts[2] = {&font_for(current.a), &font_for(current.b)};
+        auto measure = [&](int side, const char* s) {
+                if(arabic::contains(side?current.b:current.a)) {
+                    const auto& shaped=arabic::shape(s,[&](const char* ch){return fonts[side]->width(ch);});
+                    return shaped.valid?shaped.width:100000;
+                }
+                return fonts[side]->width(s);
+            };
+        // The room the card needs: its own place, the indicators' too, or
+        // also the boxes' (where a card that fits nowhere is drawn smaller).
+        const CardFrame* room = sideways(angle) ? SIDEWAYS_ROOM : UPRIGHT_ROOM;
+        int level = -1;
+        if (!fits_full_size(current.a, current.b, measure, frame.card))
+            level = fits_full_size(current.a, current.b, measure, room[0]) ? 0 : 1;
+        layout_card(current.a, current.b, measure, body_layout, level < 0 ? frame.card : room[level]);
+        if (level == 0 && !(body_layout.valid && body_layout.scale_eighths == 8)) {
+            level = 1;
+            layout_card(current.a, current.b, measure, body_layout, room[level]);
+        }
+        body_auto_hide = level < 0 ? 0 : AUTO_HIDE[level];
+    }
+    const uint8_t now_hidden = hidden | (field_is_empty ? 0 : body_auto_hide);
 
     // Direction (very top, centered), V4.4.3: the asked language first,
     // e.g. "de > en", "en > de" or "de > en (mixed)" for this card in the
     // mixed mode; "Front > Back" while the list has no language codes.
     // Settings > Hide elements: a hidden part is only not drawn; the cards
     // and the other parts keep their places.
-    const bool hide_mode = hidden & (1u << int(HiddenElement::mode));
-    const bool hide_word_count = hidden & (1u << int(HiddenElement::word_count));
-    const bool hide_boxes = hidden & (1u << int(HiddenElement::boxes));
+    const bool hide_mode = now_hidden & (1u << int(HiddenElement::mode));
+    const bool hide_word_count = now_hidden & (1u << int(HiddenElement::word_count));
+    const bool hide_boxes = now_hidden & (1u << int(HiddenElement::boxes));
     if (!hide_mode) {
         direction_label(vf.languages, active_side == State::SIDE_A, alternate_mode, mode_text);
         small_gen.generate(0, frame.y_mode, mode_text, text_sprites);
@@ -554,26 +639,6 @@ void Renderer::render_full(const VocabFile& vf, int current_line_idx, int curren
             bn::string<16> header = "No vocab";
             small_gen.generate(0, frame.y_header, header, text_sprites);
         }
-    }
-
-    // Cache actual-font spans for BOTH sides, independent of reveal/mode/UI.
-    bool changed = !same_text(current.a, body_text[0]) || !same_text(current.b, body_text[1]);
-    if (changed) {
-        std::memcpy(body_text[0], current.a, std::strlen(current.a) + 1);
-        std::memcpy(body_text[1], current.b, std::strlen(current.b) + 1);
-        body_layout.valid = false;
-    }
-    if (!field_is_empty && (!body_layout.valid || changed)) {
-        FlashcardFont* fonts[2] = {&font_for(current.a), &font_for(current.b)};
-        layout_card(current.a, current.b,
-            [&](int side, const char* s) {
-                if(arabic::contains(side?current.b:current.a)) {
-                    const auto& shaped=arabic::shape(s,[&](const char* ch){return fonts[side]->width(ch);});
-                    return shaped.valid?shaped.width:100000;
-                }
-                return fonts[side]->width(s);
-            }, body_layout, frame.card);
-
     }
 
     if (field_is_empty) {

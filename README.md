@@ -1,8 +1,8 @@
-# gbavocab 11.0
+# gbavocab 11.2
 
 Learn vocabulary with flashcards and five learning boxes, and create and edit your own word lists on your Game Boy Advance (SuperCard SD, EZ-Flash Omega or EverDrive GBA). Lists are plain dict.cc-style TXT files on the SD card; local dictionaries are indexed `.dict` files, built on a PC or on the GBA itself.
 
-This repository holds the complete source code of gbavocab 11.0. The ROM (free), the PC dictionary builder and the manual are available at **[halimj.itch.io](https://halimj.itch.io)**. The manual is also in this repository: [docs/gbavocab-full-controls.pdf](docs/gbavocab-full-controls.pdf) (source: [docs/full-controls.md](docs/full-controls.md)). What is new: [docs/releases/release-v11.0.md](docs/releases/release-v11.0.md) (before: [10.0](docs/releases/release-v10.0.md)).
+This repository holds the complete source code of gbavocab 11.2. The ROM (free), the PC dictionary builder and the manual are available at **[halimj.itch.io](https://halimj.itch.io)**. The manual is also in this repository: [docs/gbavocab-full-controls.pdf](docs/gbavocab-full-controls.pdf) (source: [docs/full-controls.md](docs/full-controls.md)). What is new: [docs/releases/release-v11.2.md](docs/releases/release-v11.2.md) (before: [11.1](docs/releases/release-v11.1.md), [11.0](docs/releases/release-v11.0.md)).
 
 ## Using it
 
@@ -41,7 +41,7 @@ Generated files are committed, so the build needs nothing else. Their generators
 
 ## License
 
-gbavocab 11.0 · (c) 2026 halimj · halimj.itch.io · halimj.itch.io
+gbavocab 11.2 · (c) 2026 halimj · halimj.itch.io · halimj.itch.io
 
 gbavocab is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (GPL-3.0-or-later). It is distributed WITHOUT ANY WARRANTY; see the GNU General Public License in [LICENSE](LICENSE) for details.
 

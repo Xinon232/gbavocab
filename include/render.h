@@ -12,6 +12,7 @@
 
 #include "vocab.h"
 #include "flashcard_angle.h"
+#include "card_position.h"
 #include "save_status.h"
 #include "state.h"  // for State::Side enum
 
@@ -67,6 +68,8 @@ private:
     int answer_end = 0;
 
     CardLayout body_layout;
+    // 11.2: the parts this card hides to stay full size (HiddenElement bits).
+    uint8_t body_auto_hide = 0;
     char body_text[2][VOCAB_LINE_MAX] = {};
 
     FlashcardFont& font_for(const char* text);
@@ -89,6 +92,8 @@ private:
     int flash_color;  // 0 = none, 1 = green, 2 = red
     // Settings > Flashcard angle the screen was laid out for.
     FlashcardAngle angle = FlashcardAngle::normal;
+    // Settings > Card position the screen was laid out for (11.1).
+    CardPosition position = CardPosition::below;
     // Settings > Hide elements the screen was drawn with (bit per
     // HiddenElement: mode, word count, boxes). Hidden parts leave their
     // place empty; nothing else moves.

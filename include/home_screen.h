@@ -5,16 +5,16 @@
 // (Help with New List and Save settings, Controls, Credits, the unsaved-list
 // question).
 constexpr int HOME_HELP_PAGES = 23;
-constexpr int HOME_CREDIT_PAGES = 7;   // the last one leads to Secret Settings (A)
+constexpr int HOME_CREDIT_PAGES = 6;
 constexpr int HOME_PAGE_LINES = 8;   // one per list row; "#": grey subheading
-// Settings menu ("Help" before) topics: New List, Flashcard angle,
-// Save settings and Hide elements first, Credits last.
-constexpr int HOME_HELP_TOPICS = 12;   // New List, Flashcard angle, Save settings, Hide elements, 7 topics, Credits
+// Settings menu ("Help" before) topics: New List, Flashcard angle, Card
+// position, Save settings and Hide elements first, Credits last.
+constexpr int HOME_HELP_TOPICS = 13;   // New List, Flashcard angle, Card position, Save settings, Hide elements, 7 topics, Credits
 
 class HomeScreen {
 public:
     explicit HomeScreen(bool destination=false):destination_(destination){}
-    enum class Page { main, new_list, confirm, help, controls, credits, secret, save_settings, flashcard_angle, hide_elements };
+    enum class Page { main, new_list, confirm, help, controls, credits, save_settings, flashcard_angle, card_position, hide_elements };
     enum class Key { a, b, up, down, left, right, select, start };
     enum class Request { none, resume, load, create, dictionary, import };
     Page page() const { return page_; }
@@ -52,20 +52,21 @@ int home_topic_pages(int topic);
 bool home_topic_credits(int topic);
 bool home_topic_new_list(int topic);
 bool home_topic_flashcard_angle(int topic);
+bool home_topic_card_position(int topic);
 bool home_topic_save_settings(int topic);
 bool home_topic_hide_elements(int topic);
 const char* home_help_heading(int page);
 const char* home_help_line(int page, int line);
 const char* home_credit_heading(int page);
 const char* home_credit_line(int page, int line);
-// Explanations under the line: Secret Settings (Letter Box), Save settings,
-// Flashcard angle and Hide elements.
-constexpr int HOME_SECRET_LINES = 4;
-const char* home_secret_line(int line);
+// Explanations under the line: Save settings, Flashcard angle, Card
+// position and Hide elements.
 constexpr int HOME_SAVE_LINES = 5;
 const char* home_save_line(int line);
 constexpr int HOME_ANGLE_LINES = 4;
 const char* home_angle_line(int line);
+constexpr int HOME_POSITION_LINES = 5;
+const char* home_position_line(int line);
 constexpr int HOME_HIDE_LINES = 5;
 const char* home_hide_line(int line);
 

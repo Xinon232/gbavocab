@@ -11,7 +11,7 @@ public:
     virtual bool divider(uint32_t) { return false; }
     // One line: the entry, or the divider label. False shows "?".
     virtual bool text(uint32_t row, char out[192]) = 0;
-    // Alphabetical lists: L + Up/Down letter steps and the letter box.
+    // Alphabetical lists: L + Up/Down letter steps.
     virtual bool alphabetical() { return false; }
     virtual bool letter(uint32_t, uint32_t&, char[8]) { return false; }
     // Start: show the other language first. sel is updated to the row now
@@ -49,10 +49,6 @@ constexpr unsigned ENTRIES_CACHE_BYTES = entries::ROWS * 192;
 // position between calls. cache: ENTRIES_CACHE_BYTES of scratch.
 EntriesResult run_entries(Canvas& canvas, const char* title, EntriesSource& source,
                           entries::Nav& nav, char* cache, const EntriesOptions* options = nullptr);
-// Letter box (Secret Settings): Off (default), On, or only on L + Up/Down.
-enum class LetterBox { off = 0, on = 1, l_only = 2 };
-void entries_set_letter_box(LetterBox mode);
-LetterBox entries_letter_box();
 // Letter group of a text for L + Up/Down: its first folded character
 // (digits and signs: "#").
 bool entries_letter_of(const char* text, uint32_t& key, char label[8]);

@@ -23,7 +23,18 @@ inline void encode(unsigned c,char s[5]) {
  else{s[n++]=char(0xf0|(c>>18));s[n++]=char(0x80|((c>>12)&63));s[n++]=char(0x80|((c>>6)&63));s[n++]=char(0x80|(c&63));}s[n]=0;
 }
 inline bool contains(const char* s){int n=int(std::strlen(s));for(int p=0;p<n;)if(script(decode(s,n,p)))return true;return false;}
-inline const Letter* letter(unsigned c){for(const auto& l:letters)if(l.code==c)return &l;return nullptr;}
+inline constexpr Letter find_letter(unsigned c){for(const auto& l:letters)if(l.code==c)return l;return Letter{};}
+// 11.2: Persian and Urdu keheh and Farsi yeh in the Arabic artwork (kaf;
+// yeh, without dots at the end, as alef maksura).
+inline constexpr Letter keheh{0x6a9,{find_letter(0x643).form[0],find_letter(0x643).form[1],find_letter(0x643).form[2],find_letter(0x643).form[3]},1,1};
+inline constexpr Letter farsi_yeh{0x6cc,{find_letter(0x649).form[0],find_letter(0x649).form[1],find_letter(0x64a).form[2],find_letter(0x64a).form[3]},1,1};
+inline const Letter* letter(unsigned c){if(c==0x6a9)return &keheh;if(c==0x6cc)return &farsi_yeh;for(const auto& l:letters)if(l.code==c)return &l;return nullptr;}
+// Arabic punctuation and Arabic-Indic / Persian digits drawn with the Latin font.
+inline unsigned latin_form(unsigned c){
+ switch(c){case 0x60c:case 0x66c:return ',';case 0x61b:return ';';case 0x61f:return '?';case 0x66a:return '%';case 0x66b:case 0x6d4:return '.';default:break;}
+ if(c>=0x660&&c<=0x669)return '0'+c-0x660;
+ if(c>=0x6f0&&c<=0x6f9)return '0'+c-0x6f0;
+ return 0;}
 struct Item {unsigned code;uint16_t begin,end,glyph;int16_t x;uint8_t advance,level;};
 struct Line {Item items[capacity];uint16_t order[capacity];int count,width;bool valid;};
 #ifdef __DEVKITARM__
@@ -33,8 +44,8 @@ inline Line scratch;
 #endif
 inline const Letter* joining(unsigned c){static constexpr Letter causing={0,{0,0,0,0},1,1};return c==0x200d?&causing:letter(c);}
 inline int direction(unsigned c) {
- if((c>='0'&&c<='9')||(c>=0x660&&c<=0x669))return 2;
- if(script(c)&&!mark(c)&&c!=0x60c&&c!=0x61b&&c!=0x61f&&c!=0x200c&&c!=0x200d)return 1;
+ if((c>='0'&&c<='9')||(c>=0x660&&c<=0x669)||(c>=0x6f0&&c<=0x6f9))return 2;
+ if(script(c)&&!mark(c)&&!latin_form(c)&&c!=0x200c&&c!=0x200d)return 1;
  if((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>=0x80&&!script(c)&&c!=0x200c&&c!=0x200d))return 0;
  return -1;
 }
@@ -70,7 +81,7 @@ template<class Measure> const Line& shape(const char* s,Measure measure,int leng
    bool after=next&&l->next&&next->prev;
    t.glyph=l->form[(before?1:0)|(after?2:0)];t.advance=glyphs[t.glyph].advance;
   }else if(t.code==0x200c||t.code==0x200d){t.advance=0;}
-  else{unsigned c=t.code;if(c==0x60c)c=',';else if(c>=0x660&&c<=0x669)c='0'+c-0x660;else if(script(c))c='?';char ch[5];encode(c,ch);int w=measure(ch);t.advance=uint8_t(w>0&&w<=32?w:0);t.code=c;}
+  else{unsigned c=t.code;if(latin_form(c))c=latin_form(c);else if(script(c))c='?';char ch[5];encode(c,ch);int w=measure(ch);t.advance=uint8_t(w>0&&w<=32?w:0);t.code=c;}
   a.width+=t.advance;a.order[i]=uint16_t(i);
  }
  // Paired brackets take their enclosed first strong direction. This keeps

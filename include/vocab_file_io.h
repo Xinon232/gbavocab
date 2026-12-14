@@ -3,6 +3,7 @@
 
 #include "vocab.h"
 #include "flashcard_angle.h"
+#include "card_position.h"
 
 constexpr int VOCAB_FILE_BUFFER_LEN = 2048;   // legacy host regression scratch; no ROM fallback
 constexpr int VOCAB_EXPORT_BUFFER_LEN = 4096; // host/stub export scratch only
@@ -43,13 +44,10 @@ int vocab_file_last_list_index();
 // LOAD LIST index of a TXT name, or -1.
 int vocab_file_find(const char* filename);
 const char* vocab_file_loaded_name();
-// Secret Settings > Letter Box, kept in GBAVOCAB.SYS (0 Off, 1 On, 2 only L + Up/Down).
-int vocab_file_letter_box();
-bool vocab_file_set_letter_box(int mode);
-// Secret Settings > Save list on menu (default On).
+// Settings > Save settings > Save list on menu (default On).
 bool vocab_file_save_on_menu();
 bool vocab_file_set_save_on_menu(bool on);
-// Secret Settings > Save after entry changes (default On): Add / Edit / Delete
+// Settings > Save settings > Save after entry changes (default On): Add / Edit / Delete
 // save the list at once; Off keeps them in RAM (128 rows) until Start.
 bool vocab_file_save_after_changes();
 bool vocab_file_set_save_after_changes(bool on);
@@ -58,6 +56,12 @@ FlashcardAngle vocab_file_flashcard_angle();
 bool vocab_file_set_flashcard_angle(FlashcardAngle angle);
 #if !defined(__DEVKITARM__) && !defined(VOCAB_HOST_FATFS)
 void vocab_file_flashcard_angle_for_tests(FlashcardAngle angle);   // host renderer tests (no card)
+#endif
+// Settings > Card position (GBAVOCAB.SYS); 0 Below indicators when unset.
+CardPosition vocab_file_card_position();
+bool vocab_file_set_card_position(CardPosition p);
+#if !defined(__DEVKITARM__) && !defined(VOCAB_HOST_FATFS)
+void vocab_file_card_position_for_tests(CardPosition p);   // host renderer tests (no card)
 #endif
 // Settings > Hide elements (GBAVOCAB.SYS, all shown by default): parts of the
 // learning screen left out; everything else keeps its place.

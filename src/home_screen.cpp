@@ -38,20 +38,18 @@ constexpr TextPage help[HOME_HELP_PAGES] = {
 };
 struct Topic { const char* name; int first, pages; bool credits; };
 constexpr Topic topics[HOME_HELP_TOPICS] = {
-    {"New List", 0, 0, false}, {"Flashcard angle", 0, 0, false}, {"Save settings", 0, 0, false}, {"Hide elements", 0, 0, false},
+    {"New List", 0, 0, false}, {"Flashcard angle", 0, 0, false}, {"Card position", 0, 0, false}, {"Save settings", 0, 0, false}, {"Hide elements", 0, 0, false},
     {"Quick start", 0, 4, false}, {"Learning", 4, 3, false}, {"Entry editor", 7, 2, false}, {"List entries", 9, 1, false},
     {"Dictionary", 10, 4, false}, {"Typing", 14, 7, false}, {"Import", 21, 2, false}, {"Credits", 0, HOME_CREDIT_PAGES, true}};
 // gbareader's About order: the personal page first, then the license, then
 // one page per part made by others with its license.
 constexpr TextPage credits[HOME_CREDIT_PAGES] = {
-    {"Credits", {"gbavocab 11.0", "(c) 2026 halimj", "GPL-3.0-or-later", "No warranty.", "#Source:", "github.com/Xinon232/gbavocab", "halimj.itch.io", "halimj.itch.io"}},
+    {"Credits", {"gbavocab 11.2", "(c) 2026 halimj", "GPL-3.0-or-later", "No warranty.", "#Source:", "github.com/Xinon232/gbavocab", "halimj.itch.io", "halimj.itch.io"}},
     {"License", {"gbavocab is free software under", "the GNU GPL 3.0 or later", "(GPL-3.0-or-later), with", "no warranty; see the GPL.", "#Source code", "github.com/Xinon232/gbavocab", "Parts made by others and their", "licenses are on the next pages."}},
     {"Text and fonts", {"#Text renderer", "SuperFW by David Guillen Fandos", "License: GPL 3.0 or later", "#Fonts", "UNSCII by Viznut: GPL", "GNU Unifont: GPL 2.0 or later", "with the font embedding", "exception"}},
     {"Arabic font", {"Ghoulam Regular", "(C) 2025 Imad AlFil (mloukhiyye)", "License: CC BY 4.0", "", "Changed: converted to an 11 px", "bitmap font for gbavocab.", "#Source", "mloukhiyye.itch.io"}},
     {"SD card and files", {"#SD card driver: SuperCard", "SuperFW by David Guillen Fandos", "License: GPL 3.0 or later", "#Omega and EverDrive drivers", "halimj (GPL), after the", "Omega kernel (Apache 2.0) and", "edio-gba by krikzz (MIT)", "Files: FatFs by ChaN (BSD style)"}},
-    {"Engine", {"#Engine", "Butano by Gustavo Valiente", "License: zlib", "", "#Built with", "devkitPro / devkitARM", "", ""}},
-    // Like gbamp3's last About page: A here opens Secret Settings.
-    {"Secret Settings", {"Press A on this page.", "Letter Box: Off (default), On,", "Only L+DPAD.", "", "#Saving", "Settings (Select) >", "Save settings.", ""}}
+    {"Engine", {"#Engine", "Butano by Gustavo Valiente", "License: zlib", "", "#Built with", "devkitPro / devkitARM", "", ""}}
 };
 }
 const char* home_help_heading(int p) { return help[p].heading; }
@@ -61,16 +59,12 @@ int home_topic_pages(int t) { return topics[t].pages; }
 bool home_topic_credits(int t) { return topics[t].credits; }
 bool home_topic_new_list(int t) { return t == 0; }
 bool home_topic_flashcard_angle(int t) { return t == 1; }
-bool home_topic_save_settings(int t) { return t == 2; }
-bool home_topic_hide_elements(int t) { return t == 3; }
+bool home_topic_card_position(int t) { return t == 2; }
+bool home_topic_save_settings(int t) { return t == 3; }
+bool home_topic_hide_elements(int t) { return t == 4; }
 const char* home_help_line(int p,int l) { return help[p].lines[l]; }
 const char* home_credit_heading(int p) { return credits[p].heading; }
 const char* home_credit_line(int p,int l) { return credits[p].lines[l]; }
-// Secret Settings, under the line: what the Letter Box values do.
-static const char* const secret_lines[HOME_SECRET_LINES] = {
-    "Off: no letter box (default).", "On: box on L+Up/Down, pages,",
-    "wraps and fast scrolling.", "Only L+DPAD: box on L+Up/Down."};
-const char* home_secret_line(int l) { return secret_lines[l]; }
 // Save settings, under the line: what the two switches do.
 static const char* const save_lines[HOME_SAVE_LINES] = {
     "Save after entry changes: Add,", "Edit, Delete save the list now.",
@@ -82,6 +76,11 @@ static const char* const angle_lines[HOME_ANGLE_LINES] = {
     "Turns the learning screen:", "hold the GBA sideways or", "upside down. The D-pad turns",
     "with it; menus stay upright."};
 const char* home_angle_line(int l) { return angle_lines[l]; }
+// Card position, under the line.
+static const char* const position_lines[HOME_POSITION_LINES] = {
+    "Where the card sits while", "learning. Mode and the Box", "indicator move to make room;",
+    "the boxes stay at the bottom.", "Hidden parts stay hidden."};
+const char* home_position_line(int l) { return position_lines[l]; }
 // Hide elements, under the line.
 static const char* const hide_lines[HOME_HIDE_LINES] = {
     "Hides parts of the learning", "screen; the cards and the rest",
@@ -107,18 +106,14 @@ void HomeScreen::press(Key key, bool active, bool dirty) {
         }
         return;
     }
-    if(page_ == Page::secret) {
-        if(key == Key::b) page_ = Page::credits;
-        return;
-    }
-    if(page_ == Page::save_settings || page_ == Page::flashcard_angle || page_ == Page::hide_elements) {
+    if(page_ == Page::save_settings || page_ == Page::flashcard_angle || page_ == Page::card_position ||
+       page_ == Page::hide_elements) {
         if(key == Key::b) page_ = Page::help;
         return;
     }
     if(page_ == Page::controls || page_ == Page::credits) {
         const int first = topics[topic_].first, last = first + topics[topic_].pages - 1;
         if(key == Key::b) page_ = Page::help;
-        else if(key == Key::a && page_ == Page::credits && help_page_ == last) page_ = Page::secret;
         else if(key == Key::left && help_page_ > first) --help_page_;
         else if(key == Key::right && help_page_ < last) ++help_page_;
         return;
@@ -130,6 +125,7 @@ void HomeScreen::press(Key key, bool active, bool dirty) {
         else if(key == Key::a) {
             if(home_topic_new_list(topic_)) { page_ = Page::new_list; return; }
             if(home_topic_flashcard_angle(topic_)) { page_ = Page::flashcard_angle; return; }
+            if(home_topic_card_position(topic_)) { page_ = Page::card_position; return; }
             if(home_topic_save_settings(topic_)) { page_ = Page::save_settings; return; }
             if(home_topic_hide_elements(topic_)) { page_ = Page::hide_elements; return; }
             help_page_ = topics[topic_].first;
@@ -176,19 +172,15 @@ struct HomePainter {
     void body(int x,int y,const char* s,int width=224) { c.body(x,y,s,width); }
 };
 bool any_home_key();
-// Secret Settings and Save settings (gbamp3 style): the switches first, a
+// Save settings and Hide elements (gbamp3 style): the switches first, a
 // line under them, then what they do (gbamp3 keeps switches and explanations
 // apart the same way). Up/Down choose, A changes the value, B leaves.
-const char* letter_box_label(LetterBox mode) {
-    return mode == LetterBox::on ? "Letter Box: On" : mode == LetterBox::l_only ? "Letter Box: Only L+DPAD" : "Letter Box: Off";
-}
-enum class Setting { letter_box, save_after_changes, save_on_menu, hide_mode, hide_word_count, hide_boxes };
+enum class Setting { save_after_changes, save_on_menu, hide_mode, hide_word_count, hide_boxes };
 bool hide_setting(Setting s) { return s == Setting::hide_mode || s == Setting::hide_word_count || s == Setting::hide_boxes; }
 HiddenElement hidden_element(Setting s) {
     return s == Setting::hide_mode ? HiddenElement::mode : s == Setting::hide_word_count ? HiddenElement::word_count : HiddenElement::boxes;
 }
 const char* setting_label(Setting s) {
-    if(s == Setting::letter_box) return letter_box_label(entries_letter_box());
     if(hide_setting(s)) {
         static const char* const labels[HIDDEN_ELEMENTS][2] = {
             {"Hide Mode: Off", "Hide Mode: On"},
@@ -202,12 +194,6 @@ const char* setting_label(Setting s) {
     return vocab_file_save_on_menu() ? "Save list on menu: On" : "Save list on menu: Off";
 }
 bool step_setting(Setting s) {
-    if(s == Setting::letter_box) {
-        LetterBox next = LetterBox((int(entries_letter_box()) + 1) % 3);
-        const bool ok = vocab_file_set_letter_box(int(next));
-        if(ok) entries_set_letter_box(next);
-        return ok;
-    }
     if(s == Setting::save_after_changes) return vocab_file_set_save_after_changes(!vocab_file_save_after_changes());
     if(hide_setting(s)) return vocab_file_set_hidden(hidden_element(s), !vocab_file_hidden(hidden_element(s)));
     return vocab_file_set_save_on_menu(!vocab_file_save_on_menu());
@@ -241,10 +227,6 @@ void run_settings(Canvas& c, const char* title, const Setting* rows, int count,
         redraw = true;
     }
 }
-void run_secret_settings(Canvas& c) {
-    static const Setting rows[] = {Setting::letter_box};
-    run_settings(c, "Secret Settings", rows, 1, home_secret_line, HOME_SECRET_LINES);
-}
 void run_save_settings(Canvas& c) {
     static const Setting rows[] = {Setting::save_after_changes, Setting::save_on_menu};
     run_settings(c, "Save settings", rows, 2, home_save_line, HOME_SAVE_LINES);
@@ -254,39 +236,54 @@ void run_hide_elements(Canvas& c) {
     static const Setting rows[] = {Setting::hide_mode, Setting::hide_word_count, Setting::hide_boxes};
     run_settings(c, "Hide elements", rows, 3, home_hide_line, HOME_HIDE_LINES);
 }
-// Settings > Flashcard angle, like gbareader's Angle screen: the four angles,
-// the chosen one ticked; Up/Down move, A chooses (saved at once in
-// GBAVOCAB.SYS), B leaves. A line, then what it does.
-void run_flashcard_angle(Canvas& c) {
-    const char* title = "Flashcard angle";
-    int selected = int(vocab_file_flashcard_angle());
+// Settings > Flashcard angle and Card position, like gbareader's Angle
+// screen: the choices, the chosen one ticked; Up/Down move, A chooses (saved
+// at once in GBAVOCAB.SYS, the list stays open), B leaves. A line, then what
+// it does.
+void run_choice(Canvas& c, const char* title, int count, const char* (*name)(int),
+                int (*current)(), bool (*choose)(int), const char* (*line)(int), int lines) {
+    int selected = current();
     bool redraw = true;
     while(any_home_key()) bn::core::update();
     for(;;) {
         if(redraw) {
-            const char* items[FLASHCARD_ANGLES];
-            for(int i = 0; i < FLASHCARD_ANGLES; ++i) items[i] = flashcard_angle_name(FlashcardAngle(i));
-            entries_draw_menu(c, title, items, FLASHCARD_ANGLES, selected, nullptr);
-            const int chosen = int(vocab_file_flashcard_angle());
+            const char* items[4];
+            for(int i = 0; i < count; ++i) items[i] = name(i);
+            entries_draw_menu(c, title, items, count, selected, nullptr);
+            const int chosen = current();
             entries_draw_tick(c, entries::ROW_Y + chosen * entries::ROW_H, items[chosen]);
-            c.fill(0, entries::ROW_Y + FLASHCARD_ANGLES * entries::ROW_H, 240, 1, ui_colors::GREY);
-            for(int i = 0; i < HOME_ANGLE_LINES; ++i)
-                c.body(8, entries::ROW_Y + (i + FLASHCARD_ANGLES) * entries::ROW_H + 1, home_angle_line(i));
+            c.fill(0, entries::ROW_Y + count * entries::ROW_H, 240, 1, ui_colors::GREY);
+            for(int i = 0; i < lines; ++i)
+                c.body(8, entries::ROW_Y + (i + count) * entries::ROW_H + 1, line(i));
             c.flip();
             redraw = false;
         } else bn::core::update();
         if(bn::keypad::b_pressed()) return;
-        if(bn::keypad::up_pressed()) { selected = (selected + FLASHCARD_ANGLES - 1) % FLASHCARD_ANGLES; redraw = true; continue; }
-        if(bn::keypad::down_pressed()) { selected = (selected + 1) % FLASHCARD_ANGLES; redraw = true; continue; }
-        if(!bn::keypad::a_pressed() || FlashcardAngle(selected) == vocab_file_flashcard_angle()) continue;
+        if(bn::keypad::up_pressed()) { selected = (selected + count - 1) % count; redraw = true; continue; }
+        if(bn::keypad::down_pressed()) { selected = (selected + 1) % count; redraw = true; continue; }
+        if(!bn::keypad::a_pressed() || selected == current()) continue;
         entries_show_saving(c);   // GBAVOCAB.SYS is written
-        if(!vocab_file_set_flashcard_angle(FlashcardAngle(selected))) {
+        if(!choose(selected)) {
             const char* failed[] = {"Not saved:", vocab_file_last_error()};
             run_notice(c, title, failed, 2);
         }
         while(any_home_key()) bn::core::update();
         redraw = true;
     }
+}
+void run_flashcard_angle(Canvas& c) {
+    run_choice(c, "Flashcard angle", FLASHCARD_ANGLES,
+        [](int i) { return flashcard_angle_name(FlashcardAngle(i)); },
+        [] { return int(vocab_file_flashcard_angle()); },
+        [](int i) { return vocab_file_set_flashcard_angle(FlashcardAngle(i)); },
+        home_angle_line, HOME_ANGLE_LINES);
+}
+void run_card_position(Canvas& c) {
+    run_choice(c, "Card position", CARD_POSITIONS,
+        [](int i) { return card_position_name(CardPosition(i)); },
+        [] { return int(vocab_file_card_position()); },
+        [](int i) { return vocab_file_set_card_position(CardPosition(i)); },
+        home_position_line, HOME_POSITION_LINES);
 }
 // The Settings list (Select in the main menu) as a gbamp3 list: New List,
 // Flashcard angle, Save settings and Hide elements first, Credits last.
@@ -299,11 +296,15 @@ public:
             std::strcat(out, ": ");
             std::strcat(out, flashcard_angle_name(vocab_file_flashcard_angle()));
         }
+        if(home_topic_card_position(int(row))) {
+            std::strcat(out, ": ");
+            std::strcat(out, card_position_name(vocab_file_card_position()));
+        }
         return true;
     }
-    // New List, Flashcard angle, Save settings and Hide elements are
-    // actions; a line separates them from the help topics.
-    bool underline(uint32_t row) override { return row == 3; }
+    // New List, Flashcard angle, Card position, Save settings and Hide
+    // elements are actions; a line separates them from the help topics.
+    bool underline(uint32_t row) override { return row == 4; }
 };
 bool any_home_key() {
     return bn::keypad::a_held() || bn::keypad::b_held() || bn::keypad::start_held() ||
@@ -414,14 +415,14 @@ void home_draw(HomePainter& p,const HomeScreen& h,const char* name) {
     }
 }
 
-// Settings, Controls, Credits, New List, Flashcard angle, Save settings, Hide elements and the unsaved-list question, until the
+// Settings, Controls, Credits, New List, Flashcard angle, Card position, Save settings, Hide elements and the unsaved-list question, until the
 // main menu is shown again or a request is made.
 void run_pages(Canvas& c,HomeScreen& h,const VocabFile& vf,char* new_name) {
     HomePainter p{c};
     bool wait_release=true,redraw=true;
     while(h.page()!=HomeScreen::Page::main && h.request()==HomeScreen::Request::none) {
-        if(h.page()==HomeScreen::Page::secret) {
-            run_secret_settings(c);
+        if(h.page()==HomeScreen::Page::card_position) {
+            run_card_position(c);
             h.press(HomeScreen::Key::b,vf.loaded,list_dirty(vf));
             wait_release=redraw=true;
             continue;
@@ -549,7 +550,7 @@ bool run_home_screen(Renderer& renderer,VocabFile& vf,HomeActions actions,bool* 
                 }
             } else {
                 run_pages(c,h,vf,new_name);
-                // Secret Settings, Save settings and Hide elements write GBAVOCAB.SYS through the
+                // Flashcard angle, Card position, Save settings and Hide elements write GBAVOCAB.SYS through the
                 // work RAM that holds the menu's names: rebuild them.
                 menu.build();nav.resize(menu.count());
             }

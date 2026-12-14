@@ -1,8 +1,10 @@
-# gbavocab 11.0 — full controls
+# gbavocab 11.2 — full controls
 
 Learn vocabulary with flashcards and five learning boxes, and create and edit your own word lists on your Game Boy Advance. This manual starts with what is hard to guess; the in-app Settings list (Select in the main menu) has the same topics.
 
 ## Quick start
+
+For everyone who wants to start learning right away, here are the basics. It is highly recommended to read the rest of this PDF afterwards: it explains typing, dictionaries, the entry editor and all the rest.
 
 ### 1. Where the files go
 
@@ -14,8 +16,11 @@ gbavocab keeps its own settings in `/gbavocab/GBAVOCAB.SYS`: for every list its 
 
 Words are typed with the GBAWriter typing system: hold a D-pad direction (and L for a second layer) and tap B, A or R. It is quick once learned. Learn and practise it with GBAWriter first, by the same author: github.com/Xinon232/gbawriter. Sections 3 and 4 describe every typing control.
 
+<!-- PAGEBREAK -->
+
 ### 3. The controls you will use most
 
+- Main menu: Up / Down choose a list, A opens it and learning starts. Select: Settings. Start: import files from anywhere on the card.
 - Learning: hold R to show the answer; A = right (the card moves up a box), B = wrong (back to Box 1); Left / Right choose Box 1–5.
 - Learning: Start alone = save the list. Select alone = home (saves the list first; Settings > Save settings can turn that off). Start + Select = Entry editor. Added, edited and deleted entries are saved at once.
 - Entry editor: Add, Edit or Delete the card on screen; Add from dictionary; Show list entries; Link to Dictionary.
@@ -35,10 +40,10 @@ One ROM runs on the SuperCard SD, EZ-Flash Omega (also the Definitive Edition; s
 
 The main menu looks like gbamp3's lists: the title `gbavocab` at the top, then **Dictionaries** (with a book icon and a line under it), then every list in `/gbavocab` from A to Z (without `.txt`; case and accents do not change the order). The light-blue bar is the cursor; long names scroll sideways. The list you have open carries a play mark ▶. At start the cursor is on the list you opened last, also after switching the GBA off.
 
-- Up / Down: move; hold to scroll faster. Left / Right: one page. L + Up / Down: first list of the previous / next letter (with Secret Settings > Letter Box On or Only L+DPAD, a box shows the letter).
+- Up / Down: move; hold to scroll faster. Left / Right: one page. L + Up / Down: first list of the previous / next letter.
 - A on Dictionaries: your dictionaries (section 5). A on a list: open it; A on the open list returns to it.
 - B: back to the open list. While a list is open, the grey bottom line says “B: Resume active list”. If you opened a dictionary from here last, it says “B: Resume active dictionary” and B opens that dictionary again.
-- Select: **Settings** (called Help before). Its first items are **New List**, **Flashcard angle**, **Save settings** and **Hide elements** (a line under them); then Quick start, Learning, Entry editor, List entries, Dictionary, Typing, Import and Credits. A opens, Left / Right turn pages, B goes back.
+- Select: **Settings** (called Help before). Its first items are **New List**, **Flashcard angle**, **Card position**, **Save settings** and **Hide elements** (a line under them); then Quick start, Learning, Entry editor, List entries, Dictionary, Typing, Import and Credits. A opens, Left / Right turn pages, B goes back.
 - Start: Import from the SD card (section 10).
 - L+R together: **sleep**. The screen goes off and the GBA stops (Stop mode: almost no power, like gbamp3's lock with nothing playing). Start held 1 s wakes it on the same main menu screen (gbamp3's Hold START to unlock): the screen comes back while Start is still down. A shorter press, or a Start that bounces up during that second, leaves it asleep: the screen stays off and nothing is redrawn. The waking Start press does nothing else, and every button stays inactive until all buttons have been released for a moment (a release that bounces does not open Import). Only the main menu sleeps: L+R does nothing new on other screens, L + Up / Down still steps letters, and L+R held while the app starts still chooses the SuperCard driver. The SD card works as before after waking.
 - New List picks an unused name from `LIST001.TXT` to `LIST999.TXT` and shows it; A creates that empty list, B returns. Existing files are never overwritten; rename the TXT on a PC for a descriptive name. Then **List languages** asks for the new list's languages: a dictionary (links it and takes its languages), **Type codes** (two codes such as `de` and `en`, for languages without a dictionary) or **Later**.
@@ -56,7 +61,9 @@ The bottom row shows how many cards are in Box 1 to Box 5; the underline marks t
 - Left / Right: previous / next box, wrapping between Box 1 and Box 5.
 - Up: undo the last judgment in the same box. Down: shuffle the current box (asks "Shuffle Box N?" with No / Yes rows; B cancels).
 - L: switches the asked language: `de > en`, `en > de`, mixed.
+- Settings > Card position moves the card: below the two indicator lines (default), between them, or above both. The box counts always stay at the bottom.
 - Settings > Hide elements hides the top line (mode), the `Box N/5 - T words` line or the box counts at the bottom; everything else stays where it is, and the boxes still work.
+- A card too long to fit at full size hides those parts by itself, for that card only: first the two indicator lines, then the box counts; only if it still does not fit is it drawn smaller.
 - Settings > Flashcard angle turns this screen (90° right, 90° left or upside down) for holding the GBA sideways or upside down. The D-pad turns with it: Left / Right / Up / Down mean the directions on the turned screen. A, B, R, L, Start and Select stay the same. The Shuffle question turns too; menus, the dictionary and the Entry editor stay upright.
 
 ### Saving and switching (press and release)
@@ -210,7 +217,7 @@ The whole dictionary, one entry per line, in alphabetical order of the shown lan
 
 - Up / Down: move; hold to scroll faster; a fresh press at either end wraps.
 - Left / Right: one page back / forward.
-- L + Up / Down: first entry of the previous / next letter. The letter box is Off by default; Secret Settings (below) turns it on.
+- L + Up / Down: first entry of the previous / next letter.
 - Start: the other language first, sorted by that language; the selected entry stays selected.
 - A: Edit entry or Delete entry. B: back to the search.
 
@@ -242,7 +249,7 @@ In the search, Start + Left / Right move the cursor in the typed text.
 
 ## 7. PC standalone dictionary builder
 
-The builder is available at halimj.itch.io. Extract the native Windows, Linux or macOS package and launch gbavocab-builder.exe, gbavocab-builder or gbavocab-builder.app. On a Mac choose the Apple Silicon (M1 and newer) or Intel package; the app is not notarized, so the first time Control-click it and choose Open (or use System Settings > Privacy & Security > Open Anyway). No compiler, ROM template or network is needed. Builder 2.1.0 Import TXT / TSV / ZIP accepts legally obtained UTF-8 TAB-separated exports. Detection uses comment headers, not filenames: dict.cc DE-ES suggests German-Spanish, de/es and German/Spanish labels. All identity fields remain editable. Choose Save .dict as, then copy the result directly into /gbavocab.
+The builder is available at halimj.itch.io, on the gbavocab page. Extract the native Windows, Linux or macOS package and launch gbavocab-builder.exe, gbavocab-builder or gbavocab-builder.app. On a Mac choose the Apple Silicon (M1 and newer) or Intel package; the app is not notarized, so the first time Control-click it and choose Open (or use System Settings > Privacy & Security > Open Anyway). No compiler, ROM template or network is needed. Builder 2.1.0 Import TXT / TSV / ZIP accepts legally obtained UTF-8 TAB-separated exports. Detection uses comment headers, not filenames: dict.cc DE-ES suggests German-Spanish, de/es and German/Spanish labels. All identity fields remain editable. Choose Save .dict as, then copy the result directly into /gbavocab.
 
 The first two TAB-separated fields are preserved, including multiword text, spaces, braces, brackets, parentheses, accents, gender/usage labels and punctuation. Additional dict.cc columns stay in review metadata, not vocabulary output. BOM, LF/CRLF, comments, blank and decorative separator lines are tolerated. Source/attribution comments are visible above the table. Names use 1..31 UTF-8 bytes; labels 1..23; distinct codes use 1..11 lowercase ASCII letters/digits/hyphens starting with a letter. Each pair is at most 191 UTF-8 bytes including TAB.
 
@@ -286,13 +293,13 @@ Latin Extended, Greek, Cyrillic, Japanese kana, CJK and composed Hangul are show
 
 Arabic may appear in either field, mixed with Latin transliteration, punctuation and numbers. Ghoulam supplies contextual Arabic letter forms and lam-alef ligatures. Logical text wraps first; each resulting line arranges Arabic runs right to left, with Latin and number runs left to right. Paired parentheses, brackets and braces keep enclosed transliteration together within a line. Slash-separated alternatives remain separated.
 
-Harakat are transparent to joining and hidden only in display. The original UTF-8 letters, marks and punctuation remain in the TXT and editor drafts. Ghoulam's empty Arabic-comma glyph displays using the ordinary SuperFW comma instead. Arabic-Indic digits display using SuperFW digits. Other unsupported meaningful characters display a visible question mark. This is bounded Arabic support, not a complete Unicode bidirectional or Arabic-script engine; Persian/Urdu extensions, presentation-form text and explicit bidi embedding controls are not comprehensive coverage. The one-line List entries and Dictionary list entries show Arabic letters unjoined.
+Persian and Urdu keheh (ک) and Farsi yeh (ی) are drawn with the Arabic kaf and yeh forms (yeh without dots at the end of a word), and Persian digits and the Arabic semicolon, question mark and percent sign with SuperFW's. Harakat are transparent to joining and hidden only in display. The original UTF-8 letters, marks and punctuation remain in the TXT and editor drafts. Ghoulam's empty Arabic-comma glyph displays using the ordinary SuperFW comma instead. Arabic-Indic and Persian digits display using SuperFW digits. Other unsupported meaningful characters display a visible question mark. This is bounded Arabic support, not a complete Unicode bidirectional or Arabic-script engine; Persian/Urdu extensions, presentation-form text and explicit bidi embedding controls are not comprehensive coverage. The one-line List entries and Dictionary list entries show Arabic letters unjoined.
 
 ### Editing imported text
 
 The two-field editor and Delete preview use shaped Arabic too. No Arabic keyboard layout has been added. Start + Left / Right still means previous / next logical UTF-8 character, not necessarily left / right on screen. Start + Up / Down chooses a character boundary near the same visual horizontal position in the adjacent wrapped row. A lam-alef ligature has an interior caret position; deleting removes one logical character at a time. Hidden marks keep their logical positions and can require a navigation or deletion step without a visible movement.
 
-The prompt and revealed answer still share a single screen. Short Latin cards retain their appearance; long cards may use reduced text. Arabic artwork is rasterized at the font's native 11-pixel scale before any whole-line reduction, retaining its baseline, bearings and connected advances. Reduced text is necessarily small on the GBA screen.
+The prompt and revealed answer still share a single screen. Short Latin cards retain their appearance. A card too long for its place at full size first takes the place of the mode line and the `Box N/5 - T words` line, then also that of the box counts, for that card only (the next card shows them again); only a card that still does not fit uses reduced text. Arabic artwork is rasterized at the font's native 11-pixel scale before any whole-line reduction, retaining its baseline, bearings and connected advances. Reduced text is necessarily small on the GBA screen.
 
 ### Ghoulam extraction notice
 
@@ -326,7 +333,7 @@ Exact duplicates are recognised among entries with the same first-language word 
 
 ## Settings
 
-Select in the main menu opens **Settings** (called Help before): New List, Flashcard angle, Save settings and Hide elements, a line, then the help topics and Credits.
+Select in the main menu opens **Settings** (called Help before): New List, Flashcard angle, Card position, Save settings and Hide elements, a line, then the help topics and Credits.
 
 ### Flashcard angle
 
@@ -336,24 +343,27 @@ Settings > Flashcard angle, the second item (the row shows the angle, for exampl
 - The D-pad turns with the screen (as in gbareader): with 90° right the D-pad is on top and its Up points right, so Up is the next box. A, B, R, L, Start and Select are unchanged.
 - Main menu, Settings, the dictionary, Import and the Entry editor stay upright.
 
-### Secret Settings
+### Card position
 
-Like gbamp3's: Settings > Credits, turn to the last page (Secret Settings) and press A. The setting is at the top, a line under it, and below the line what the values do. A changes the value; B goes back. The choice is saved at once in `GBAVOCAB.SYS`.
+Settings > Card position, the third item (the row shows the choice, for example "Card position: Below indicators"). A opens a list like Flashcard angle: the chosen one is ticked, Up / Down move, A chooses (saved at once in `GBAVOCAB.SYS`; the list stays open), B returns to Settings.
 
-- Letter Box: Off (default): no letter box. On: the box shows the current letter on L + Up / Down, on pages, on wraps and while the list scrolls fast. Only L+DPAD: the box shows only on L + Up / Down.
+- **Below indicators** (default): the mode line, then `Box N/5 - T words`, then the card, then the box counts.
+- **Between indicators**: the mode line, then the card, then `Box N/5 - T words`, then the box counts.
+- **Above indicators**: the card at the top, then the mode line and `Box N/5 - T words`, then the box counts.
+- The box counts always stay at the bottom. Between indicators leaves a long card a little less height, so a very long card may be drawn smaller there. It works at every Flashcard angle, and hidden parts (Hide elements) stay hidden.
 
 <!-- PAGEBREAK -->
 
 ### Save settings
 
-Settings (Select in the main menu) > Save settings, the third item, under Flashcard angle. The two switches are at the top (Up / Down choose), a line under them, and below the line what they do. A changes the value; B returns to Settings. The choice is saved at once in `GBAVOCAB.SYS`.
+Settings (Select in the main menu) > Save settings, the fourth item, under Card position. The two switches are at the top (Up / Down choose), a line under them, and below the line what they do. A changes the value; B returns to Settings. The choice is saved at once in `GBAVOCAB.SYS`.
 
 - Save after entry changes: On (default): Add, Edit and Delete (Entry editor, List entries) save the list at once. Off: they wait in RAM (up to 128 rows) until Start.
 - Save list on menu: On (default): Select from learning saves the open list before the main menu opens. Off: it is saved only by Start (and asked about when you open another list).
 
 ### Hide elements
 
-Settings (Select in the main menu) > Hide elements, the fourth item, under Save settings. Three switches at the top (Up / Down choose), a line under them, and below the line what they do. A changes the value; B returns to Settings. The choices are saved at once in `GBAVOCAB.SYS`; all are Off by default.
+Settings (Select in the main menu) > Hide elements, the fifth item, under Save settings. Three switches at the top (Up / Down choose), a line under them, and below the line what they do. A changes the value; B returns to Settings. The choices are saved at once in `GBAVOCAB.SYS`; all are Off by default.
 
 - Hide Mode: On hides the asked language at the very top of the learning screen (for example `de > en`).
 - Hide Total Word count: On hides the line `Box N/5 - T words`.
@@ -362,7 +372,7 @@ Settings (Select in the main menu) > Hide elements, the fourth item, under Save 
 
 ### Notes
 
-The main menu shows `gbavocab` without a version number; the version is on the first Credits page. Settings (Select in the main menu) is a list like the main menu: New List, Flashcard angle, Save settings and Hide elements first (a line under them), then Quick start, Learning, Entry editor, List entries, Dictionary, Typing, Import and Credits (Up / Down, A opens, B back). Its pages look like gbareader's About pages: the title at the top with the page number on the right, one line per row, grey subheadings and no instruction line; Left / Right turn the pages and B returns to the Settings list. Quick start includes a Controls page with the keys you need most. This manual is generated from `docs/full-controls.md` into `gbavocab-full-controls.pdf` for every release.
+The main menu shows `gbavocab` without a version number; the version is on the first Credits page. Settings (Select in the main menu) is a list like the main menu: New List, Flashcard angle, Card position, Save settings and Hide elements first (a line under them), then Quick start, Learning, Entry editor, List entries, Dictionary, Typing, Import and Credits (Up / Down, A opens, B back). Its pages look like gbareader's About pages: the title at the top with the page number on the right, one line per row, grey subheadings and no instruction line; Left / Right turn the pages and B returns to the Settings list. Quick start includes a Controls page with the keys you need most. This manual is generated from `docs/full-controls.md` into `gbavocab-full-controls.pdf` for every release.
 
 Back up your lists and dictionaries regularly. gbavocab comes with no warranty; see the GPL for details. Thank you for learning with gbavocab — and for trying GBAWriter for faster typing.
 
@@ -370,7 +380,7 @@ Back up your lists and dictionaries regularly. gbavocab comes with no warranty; 
 
 ## About / licence
 
-**gbavocab 11.0** · (c) 2026 halimj · halimj.itch.io · halimj.itch.io
+**gbavocab 11.2** · (c) 2026 halimj · halimj.itch.io · halimj.itch.io
 
 gbavocab is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or later (GPL-3.0-or-later). The full license text is in `LICENSE`. gbavocab comes with no warranty; see the GPL for details.
 
@@ -390,4 +400,4 @@ Engine: Butano by Gustavo Valiente. License: zlib. Built with devkitPro / devkit
 
 dict.cc is a separate website; gbavocab only reads and writes its TAB-separated vocabulary format. Respect the dict.cc terms for your own exports.
 
-In the app, Settings > Credits has the same order on seven pages: Credits (version, copyright, license, source code and contact), License, Text and fonts, Arabic font, SD card and files, Engine and Secret Settings (A opens them). Left / Right turn the pages; B goes back.
+In the app, Settings > Credits has the same order on six pages: Credits (version, copyright, license, source code and contact), License, Text and fonts, Arabic font, SD card and files and Engine. Left / Right turn the pages; B goes back.

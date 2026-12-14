@@ -239,7 +239,7 @@ bool ConfigStore::last_list(char out[64]) {
 }
 
 namespace {
-constexpr uint8_t OPTION_MAX[ConfigStore::OPTIONS] = {2, 1, 1, 3, 1, 1, 1};
+constexpr uint8_t OPTION_MAX[ConfigStore::OPTIONS] = {2, 1, 1, 3, 1, 1, 1, 2};
 }
 
 int ConfigStore::option(int index) {
